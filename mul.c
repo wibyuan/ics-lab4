@@ -22,6 +22,49 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
+    int i, j, k0, kk;
+    int a;
+    int v0, v1, v2, v3, v4, v5, v6, v7;
+
+    /* K→I→J: 固定 A 的 8×8 小块，依次与 B 的各个 8 列小块相乘。
+       仍用原版的 8 个标量累加；不分配临时矩阵。 */
+    for (k0 = 0; k0 < M; k0 += 8) {
+        for (int i0 = 0; i0 < N; i0 += 8) {
+            for (j = 0; j < N; j += 8) {
+                for (i = i0; i < N && i < i0 + 8; i++) {
+                    if (j + 8 > N) {
+                        /* 最后一块可能不足 8 列：只处理存在的列。 */
+                        for (int c = j; c < N; c++) {
+                            int sum = k0 == 0 ? 0 : C[i][c];
+                            for (kk = k0; kk < k0 + 8 && kk < M; kk++)
+                                sum += A[i][kk] * B[kk][c];
+                            C[i][c] = sum;
+                        }
+                        continue;
+                    }
+                    if (k0 == 0) {
+                        v0 = v1 = v2 = v3 = v4 = v5 = v6 = v7 = 0;
+                    } else {
+                        v0 = C[i][j];     v1 = C[i][j + 1];
+                        v2 = C[i][j + 2]; v3 = C[i][j + 3];
+                        v4 = C[i][j + 4]; v5 = C[i][j + 5];
+                        v6 = C[i][j + 6]; v7 = C[i][j + 7];
+                    }
+                    for (kk = k0; kk < k0 + 8 && kk < M; kk++) {
+                        a = A[i][kk];
+                        v0 += a * B[kk][j];     v1 += a * B[kk][j + 1];
+                        v2 += a * B[kk][j + 2]; v3 += a * B[kk][j + 3];
+                        v4 += a * B[kk][j + 4]; v5 += a * B[kk][j + 5];
+                        v6 += a * B[kk][j + 6]; v7 += a * B[kk][j + 7];
+                    }
+                    C[i][j] = v0;     C[i][j + 1] = v1;
+                    C[i][j + 2] = v2; C[i][j + 3] = v3;
+                    C[i][j + 4] = v4; C[i][j + 5] = v5;
+                    C[i][j + 6] = v6; C[i][j + 7] = v7;
+                }
+            }
+        }
+    }
 }
 
 /*
